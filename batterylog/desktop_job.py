@@ -1,15 +1,18 @@
 """Single CLI subprocess owned by the desktop launcher; no GUI dependency."""
 
+import hashlib
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import Future
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib.resources import files
 from pathlib import Path
+from threading import Event, Thread
 from typing import BinaryIO, cast
 from uuid import uuid4
 
@@ -79,7 +82,15 @@ def _validate_published_result(path: Path, exit_code: int) -> str:
 class DesktopJob:
     """Poll without blocking the UI; publish the report pair only after CLI completion."""
 
-    def __init__(self, measurement: Path, output_parent: Path, config: Path | None = None):
+    def __init__(
+        self,
+        measurement: Path,
+        output_parent: Path,
+        config: Path | None = None,
+        *,
+        interpret: bool = False,
+        context: Path | None = None,
+    ):
         measurement = measurement.expanduser().resolve(strict=True)
         output_parent = output_parent.expanduser().resolve(strict=True)
         if not measurement.is_file() or measurement.suffix.lower() not in {".csv", ".mdf", ".mf4"}:
@@ -90,24 +101,49 @@ class DesktopJob:
             config = config.expanduser().resolve(strict=True)
             if not config.is_file():
                 raise ValueError("Select a YAML configuration file, or leave it empty.")
+        if context is not None:
+            if not interpret:
+                raise ValueError("Measurement context requires interpretation review.")
+            context = context.expanduser().resolve(strict=True)
+            if not context.is_file():
+                raise ValueError("Select a measurement context JSON file, or leave it empty.")
+        self._interpret = interpret
+        self._measurement = measurement
+        self._context = context
+        self._report_name = "interpretation.html" if interpret else "report.html"
         self.directory = Path(tempfile.mkdtemp(prefix="batterylog-", dir=output_parent))
         self._staging = self.directory / ".pending"
         self._stderr: BinaryIO | None = None
         self._cancel_at: float | None = None
         self._outcome: DesktopOutcome | None = None
+        self._diagnostics: tuple[int, str] | None = None
+        self._verification: Future[str] | None = None
+        self._verification_stop = Event()
         try:
-            self._staging.mkdir()
+            # The interpretation CLI publishes a complete bundle into a *new*
+            # target. Ordinary analysis writes a report pair into our staging.
+            if not interpret:
+                self._staging.mkdir()
             self._stderr = (self.directory / "stderr.log").open("w+b")
             command = [
                 sys.executable,
                 "-m",
                 "batterylog",
                 str(measurement),
-                "--report",
-                str(self._staging / "report.html"),
-                "--json-out",
-                str(self._staging / "result.json"),
             ]
+            if interpret:
+                command.extend(["--interpret", "--output-dir", str(self._staging)])
+                if context is not None:
+                    command.extend(["--measurement-context", str(context)])
+            else:
+                command.extend(
+                    [
+                        "--report",
+                        str(self._staging / "report.html"),
+                        "--json-out",
+                        str(self._staging / "result.json"),
+                    ]
+                )
             if config is not None:
                 command.extend(["--config", str(config)])
             self._process = subprocess.Popen(
@@ -128,7 +164,33 @@ class DesktopJob:
     def cancel(self) -> None:
         if self._outcome is None and self._cancel_at is None:
             self._cancel_at = time.monotonic()
+            self._verification_stop.set()
             self._process.terminate()
+
+    def _validate_outputs(self, code: int) -> str:
+        for name in (self._report_name, "result.json"):
+            path = self._staging / name
+            if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+                raise OSError(f"Analysis did not produce a complete {name}.")
+        status = _validate_published_result(self._staging / "result.json", code)
+        if self._interpret:
+            _validate_interpretation_output(
+                self._staging,
+                status,
+                self._measurement,
+                self._context,
+                cancelled=self._verification_stop,
+            )
+        return status
+
+    def _verify_review(self, code: int, future: Future[str]) -> None:
+        # File hashing and semantic verification must never run on Tk's thread.
+        try:
+            status = self._validate_outputs(code)
+        except Exception as exc:  # noqa: BLE001 - finish the Future on every worker failure
+            future.set_exception(OSError(str(exc)))
+        else:
+            future.set_result(status)
 
     def poll(self) -> DesktopOutcome | None:
         if self._outcome is not None:
@@ -138,27 +200,40 @@ class DesktopJob:
             if self._cancel_at is not None and time.monotonic() - self._cancel_at >= 2:
                 self._process.kill()
             return None
-        assert self._stderr is not None
-        try:
-            with self._stderr:
-                self._stderr.seek(0)
-                error = self._stderr.read(8192).decode("utf-8", errors="replace").strip()
-        except OSError as exc:
-            code = 4
-            error = f"Cannot read process diagnostics: {exc}"
+        if self._diagnostics is None:
+            assert self._stderr is not None
+            try:
+                with self._stderr:
+                    self._stderr.seek(0)
+                    error = self._stderr.read(8192).decode("utf-8", errors="replace").strip()
+            except OSError as exc:
+                code = 4
+                error = f"Cannot read process diagnostics: {exc}"
+            self._diagnostics = code, error
+        code, error = self._diagnostics
+        # Cancellation waits until our verification reader has released its files.
+        if self._verification is not None and not self._verification.done():
+            return None
         if self._cancel_at is not None:
             outcome = DesktopOutcome("CANCELLED", "Analysis cancelled. No report was published.")
         elif code not in {0, 1, 3}:
             outcome = DesktopOutcome("ERROR", error or f"Analysis process exited with code {code}.")
         else:
             try:
-                for name in ("report.html", "result.json"):
-                    if (
-                        not (self._staging / name).is_file()
-                        or not (self._staging / name).stat().st_size
-                    ):
-                        raise OSError(f"Analysis did not produce a complete {name}.")
-                status = _validate_published_result(self._staging / "result.json", code)
+                if self._interpret:
+                    if self._verification is None:
+                        future: Future[str] = Future()
+                        self._verification = future
+                        Thread(
+                            target=self._verify_review,
+                            args=(code, future),
+                            name="batterylog-review-verification",
+                            daemon=True,
+                        ).start()
+                        return None
+                    status = self._verification.result()
+                else:
+                    status = self._validate_outputs(code)
                 (self.directory / "stderr.log").unlink()
                 # This destination belongs to our exclusively created run directory.
                 self._staging.rename(self.directory / "results")
@@ -169,7 +244,14 @@ class DesktopJob:
                         "No validation conclusion was reached. Open the report for details."
                     ),
                 }[status]
-                outcome = DesktopOutcome(status, message, self.directory / "results/report.html")
+                if self._interpret:
+                    message += (
+                        "\nPhysical interpretation: NOT_EVALUATED. "
+                        "Declared context does not establish a physical diagnosis."
+                    )
+                outcome = DesktopOutcome(
+                    status, message, self.directory / "results" / self._report_name
+                )
             except OSError as exc:
                 outcome = DesktopOutcome("ERROR", str(exc))
         if outcome.report is None:
@@ -181,6 +263,80 @@ class DesktopJob:
                 )
         self._outcome = outcome
         return outcome
+
+
+def _validate_interpretation_output(
+    directory: Path,
+    status: str,
+    measurement: Path,
+    context: Path | None,
+    *,
+    cancelled: Event,
+) -> None:
+    """Check the CLI bundle before the desktop's final publication boundary.
+
+    Only fixed local artifact names are opened. The CLI remains responsible for
+    interpreting context and producing the observations, never the desktop.
+    """
+    try:
+        review = json.loads(
+            (directory / "interpretation.json").read_text(encoding="utf-8"),
+            parse_constant=_reject_non_json_number,
+        )
+        if (
+            review["interpretation_review_schema_version"] != 1
+            or review["scope"] != "source_bound_interpretation_limits"
+            or review["engineering_status"] != status
+            or review["physical_interpretation_status"] != "NOT_EVALUATED"
+            or review["diagnostic_claim"] is not False
+            or review["measurement_properties_verified"] is not False
+        ):
+            raise ValueError("Interpretation status or scope disagrees with the workflow.")
+        binding = review["binding"]
+        if (
+            binding["kind"] != "same_snapshot_analysis_and_exact_artifact_hashes"
+            or binding["source_channel_mapping_verified"] is not False
+        ):
+            raise ValueError("Interpretation evidence binding is invalid.")
+        expected_context = "DECLARED" if context is not None else "NOT_SUPPLIED"
+        if review["context_evidence_level"] != expected_context:
+            raise ValueError("Interpretation context disagrees with the selected input.")
+        identities = [(measurement, binding["source"])]
+        for key, name in (("result", "result.json"), ("effective_config", "effective-config.json")):
+            if binding[key]["path"] != name:
+                raise ValueError(f"Unexpected interpretation artifact path: {key}")
+            identities.append((directory / name, binding[key]))
+        if context is None:
+            if binding["context"] is not None or (directory / "context.json").exists():
+                raise ValueError("Interpretation contains an unselected measurement context.")
+        else:
+            if binding["context"]["path"] != "context.json":
+                raise ValueError("Unexpected interpretation context path.")
+            identities.extend(
+                [(context, binding["context"]), (directory / "context.json", binding["context"])]
+            )
+        for path, identity in identities:
+            if (
+                path.is_symlink()
+                or not path.is_file()
+                or path.stat().st_size != identity["size_bytes"]
+                or _review_digest(path, cancelled) != identity["sha256"]
+            ):
+                raise ValueError(f"Interpretation evidence changed before publication: {path.name}")
+    except (KeyError, TypeError, UnicodeError, ValueError) as exc:
+        raise OSError(f"Analysis produced an invalid interpretation bundle: {exc}") from exc
+
+
+def _review_digest(path: Path, cancelled: Event) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while True:
+            if cancelled.is_set():
+                raise OSError("Review verification cancelled.")
+            chunk = handle.read(1024 * 1024)
+            if not chunk:
+                return digest.hexdigest()
+            digest.update(chunk)
 
 
 def _validate_inspection_payload(payload: object, exit_code: int) -> InspectionResult:

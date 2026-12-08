@@ -36,8 +36,8 @@ class DesktopWindow:
         frame = ttk.Frame(root, padding=20)
         frame.grid(sticky="nsew")
         frame.columnconfigure(1, weight=1)
-        frame.rowconfigure(6, weight=2)
-        frame.rowconfigure(7, weight=1)
+        frame.rowconfigure(7, weight=2)
+        frame.rowconfigure(8, weight=1)
         ttk.Label(frame, text="BatteryLog", font=("TkDefaultFont", 18, "bold")).grid(
             row=0, column=0, columnspan=2, sticky="w", pady=(0, 14)
         )
@@ -48,6 +48,8 @@ class DesktopWindow:
         self.output = tk.StringVar(root)
         self.batch_mode = tk.BooleanVar(root, False)
         self.recursive = tk.BooleanVar(root, False)
+        self.interpret = tk.BooleanVar(root, False)
+        self.context = tk.StringVar(root)
         self.inputs: list[ttk.Entry | ttk.Button] = []
         self.entries: list[ttk.Entry] = []
         self.labels: list[ttk.Label] = []
@@ -68,15 +70,23 @@ class DesktopWindow:
             button.grid(row=row, column=2, padx=(8, 0))
             self.inputs.extend([entry, button])
             self.entries.append(entry)
+        self.context_label = ttk.Label(frame, text="Measurement context (optional JSON)")
+        self.context_label.grid(row=4, column=0, sticky="w", padx=(0, 12))
+        self.context_entry = ttk.Entry(frame, textvariable=self.context, state="disabled")
+        self.context_entry.grid(row=4, column=1, sticky="ew", pady=5)
+        self.context_button = ttk.Button(
+            frame, text="Browse…", command=self.browse_context, state="disabled"
+        )
+        self.context_button.grid(row=4, column=2, padx=(8, 0))
         ttk.Label(
             frame,
             text="First run: Try demo… → Run analysis → Open report. "
             "Without validation rules, clean data normally gives NOT_EVALUATED; "
             "FAIL means a completed validation result, not a software crash.",
             wraplength=610,
-        ).grid(row=4, column=0, columnspan=3, sticky="w", pady=(10, 14))
+        ).grid(row=5, column=0, columnspan=3, sticky="w", pady=(10, 14))
         actions = ttk.Frame(frame)
-        actions.grid(row=5, column=0, columnspan=3, sticky="w")
+        actions.grid(row=6, column=0, columnspan=3, sticky="w")
         self.batch_mode_button = ttk.Checkbutton(
             actions, text="Batch folder", variable=self.batch_mode, command=self._mode_changed
         )
@@ -85,6 +95,13 @@ class DesktopWindow:
             actions, text="Recursive", variable=self.recursive, state="disabled"
         )
         self.recursive_button.grid(row=0, column=1, sticky="w", padx=(10, 0))
+        self.interpret_button = ttk.Checkbutton(
+            actions,
+            text="Interpretation review (single file)",
+            variable=self.interpret,
+            command=self._interpretation_changed,
+        )
+        self.interpret_button.grid(row=0, column=2, columnspan=2, sticky="w", padx=(10, 0))
         self.inspect_button = ttk.Button(actions, text="Inspect input", command=self.inspect_input)
         self.inspect_button.grid(row=1, column=0, pady=(8, 0))
         self.run_button = ttk.Button(actions, text="Run analysis", command=self.start)
@@ -102,7 +119,7 @@ class DesktopWindow:
         )
         self.open_folder_button.grid(row=2, column=0, columnspan=2, sticky="w", pady=(8, 0))
         self.batch_results_frame = ttk.Frame(frame)
-        self.batch_results_frame.grid(row=6, column=0, columnspan=4, sticky="nsew", pady=(14, 0))
+        self.batch_results_frame.grid(row=7, column=0, columnspan=4, sticky="nsew", pady=(14, 0))
         self.batch_results_frame.columnconfigure(0, weight=1)
         self.batch_results_frame.rowconfigure(1, weight=1)
         ttk.Label(
@@ -141,9 +158,9 @@ class DesktopWindow:
             root, "Ready — select a measurement and an existing output folder."
         )
         self.details = tk.Text(frame, height=6, wrap="word", state="disabled", takefocus=True)
-        self.details.grid(row=7, column=0, columnspan=3, sticky="nsew", pady=(14, 0))
+        self.details.grid(row=8, column=0, columnspan=3, sticky="nsew", pady=(14, 0))
         scrollbar = ttk.Scrollbar(frame, command=self.details.yview)
-        scrollbar.grid(row=7, column=3, sticky="ns", pady=(14, 0))
+        scrollbar.grid(row=8, column=3, sticky="ns", pady=(14, 0))
         self.details.configure(yscrollcommand=scrollbar.set)
         self.set_status(self.status.get())
 
@@ -247,12 +264,46 @@ class DesktopWindow:
             self.measurement.set("")
         if not batch:
             self.recursive.set(False)
+        else:
+            self.interpret.set(False)
         self.labels[0].configure(text="Input folder" if batch else "Measurement")
         self.run_button.configure(text="Run batch" if batch else "Run analysis")
         self.inspect_button.configure(state="disabled" if batch else "normal")
         self.recursive_button.configure(state="normal" if batch else "disabled")
+        self.interpret_button.configure(state="disabled" if batch else "normal")
         self.open_button.configure(text="Open selected report" if batch else "Open report")
+        self._set_interpretation_controls()
         self._clear_results()
+
+    def _set_interpretation_controls(self) -> None:
+        enabled = self.interpret.get() and not self.batch_mode.get()
+        for widget in (self.context_entry, self.context_button):
+            widget.configure(state="normal" if enabled else "disabled")
+        if not self.batch_mode.get():
+            self.run_button.configure(text="Run review" if enabled else "Run analysis")
+            self.open_button.configure(text="Open review" if enabled else "Open report")
+
+    def _interpretation_changed(self) -> None:
+        self._clear_results()
+        self._set_interpretation_controls()
+        self.set_status(
+            "Interpretation review — select one measurement and optionally a context JSON.\n"
+            "Engineering checks retain their results. Physical interpretation remains "
+            "NOT_EVALUATED; declared context does not establish a diagnosis."
+            if self.interpret.get()
+            else "Ready — select a measurement and an existing output folder."
+        )
+
+    def browse_context(self) -> None:
+        selected = filedialog.askopenfilename(
+            parent=self.root,
+            title="Select measurement context",
+            filetypes=[("JSON", "*.json *.JSON"), ("All files", "*")],
+        )
+        if selected:
+            self.context.set(selected)
+            self.context_entry.icursor(tk.END)
+            self.context_entry.xview_moveto(1.0)
 
     def _mode_changed(self) -> None:
         self._apply_mode(clear_measurement=True)
@@ -276,6 +327,8 @@ class DesktopWindow:
             self.set_status(f"ERROR\n{exc}")
             return
         self.batch_mode.set(False)
+        self.interpret.set(False)
+        self.context.set("")
         self._apply_mode(clear_measurement=False)
         self.measurement.set(str(directory / "synthetic_demo.csv"))
         self.config.set(str(directory / "validation.yaml"))
@@ -342,11 +395,14 @@ class DesktopWindow:
             *self.inputs,
             self.demo_button,
             self.batch_mode_button,
+            self.interpret_button,
             self.run_button,
         ]:
             widget.configure(state=state)
         self.cancel_button.configure(state="normal" if busy else "disabled")
         if busy:
+            self.context_entry.configure(state="disabled")
+            self.context_button.configure(state="disabled")
             self.inspect_button.configure(state="disabled")
             self.recursive_button.configure(state="disabled")
             self.open_button.configure(state="disabled")
@@ -354,6 +410,8 @@ class DesktopWindow:
         else:
             self.inspect_button.configure(state="disabled" if self.batch_mode.get() else "normal")
             self.recursive_button.configure(state="normal" if self.batch_mode.get() else "disabled")
+            self.interpret_button.configure(state="disabled" if self.batch_mode.get() else "normal")
+            self._set_interpretation_controls()
 
     @staticmethod
     def _inspection_text(result: InspectionResult) -> str:
@@ -438,10 +496,13 @@ class DesktopWindow:
             if not self.measurement.get().strip() or not self.output.get().strip():
                 raise ValueError("Select a measurement and an existing output folder.")
             config = self.config.get().strip()
+            context = self.context.get().strip() if self.interpret.get() else ""
             self.job = DesktopJob(
                 Path(self.measurement.get()),
                 Path(self.output.get()),
                 Path(config) if config else None,
+                interpret=self.interpret.get(),
+                context=Path(context) if context else None,
             )
         except (OSError, ValueError) as exc:
             self.set_status(f"ERROR\n{exc}")

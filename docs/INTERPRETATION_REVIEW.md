@@ -39,7 +39,9 @@ engineering violation and never changes engineering PASS into a diagnosis.
 audit. It requires `--output-dir` and rejects `--report`, `--json-out` and
 `--recursive`, because the new directory is published as one bundle.
 `--measurement-context` requires `--interpret`. Ordinary analysis is unchanged
-when the new mode is unused. Desktop and batch integration are outside this API.
+when the new mode is unused. The desktop supports this single-file workflow through
+its [interpretation review controls](DESKTOP_LAUNCHER.md#source-bound-interpretation-review).
+Batch integration remains outside this API.
 
 ## Python API
 

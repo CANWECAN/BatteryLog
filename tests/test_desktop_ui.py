@@ -56,6 +56,143 @@ def test_initial_screen_explains_demo_and_unconfigured_results(ui):
     assert ui.demo_button.instate(["!disabled"])
 
 
+@pytest.mark.parametrize("limit,status", [(None, "NOT_EVALUATED"), (0.5, "PASS"), (0.05, "FAIL")])
+@pytest.mark.parametrize("with_context", [False, True])
+def test_real_interpretation_ui_opens_review_and_separates_physical_status(
+    ui, tmp_path, monkeypatch, limit, status, with_context
+):
+    import json
+
+    from batterylog import desktop_ui
+
+    source = tmp_path / "measurement.csv"
+    source.write_text(
+        "timestamp_s,cell_1_v,cell_2_v,temp_c\n0,3.8,3.6,25\n1,3.8,3.6,25\n",
+        encoding="utf-8",
+    )
+    ui.interpret_button.invoke()
+    assert ui.context_entry.instate(["!disabled"])
+    assert ui.run_button.cget("text") == "Run review"
+    ui.measurement.set(str(source))
+    ui.output.set(str(tmp_path))
+    if limit is not None:
+        config = tmp_path / "limits.yaml"
+        config.write_text(f"limits:\n  cell_voltage:\n    max_delta_v: {limit}\n", encoding="utf-8")
+        ui.config.set(str(config))
+    if with_context:
+        context = tmp_path / "context.json"
+        context.write_text(
+            '{"measurement_context_schema_version":1,"chemistry":"LFP"}', encoding="utf-8"
+        )
+        monkeypatch.setattr(desktop_ui.filedialog, "askopenfilename", lambda **kwargs: str(context))
+        ui.context_button.invoke()
+        assert ui.context.get() == str(context)
+    ticks = []
+    ui.root.after(1, lambda: ticks.append(True))
+    ui.run_button.invoke()
+    assert ui.context_entry.instate(["disabled"])
+    assert ui.context_button.instate(["disabled"])
+    assert ui.interpret_button.instate(["disabled"])
+    deadline = time.monotonic() + 30
+    while ui.job is not None and time.monotonic() < deadline:
+        ui.root.update()
+        time.sleep(0.02)
+    assert ui.job is None and ticks
+    assert ui.status.get().startswith(f"{status}\n")
+    assert "Physical interpretation: NOT_EVALUATED" in ui.status.get()
+    assert ui.context_entry.instate(["!disabled"])
+    assert ui.interpret_button.instate(["!disabled"])
+    assert ui.open_button.instate(["!disabled"])
+    assert ui.report.name == "interpretation.html"
+    assert ui.open_button.cget("text") == "Open review"
+    result = json.loads(ui.report.with_name("result.json").read_bytes())
+    assert result["validation_status"] == status
+    opened = []
+    monkeypatch.setattr(desktop_ui.webbrowser, "open", lambda uri: opened.append(uri) or True)
+    ui.open_button.invoke()
+    assert opened == [ui.report.as_uri()]
+
+
+def test_review_mode_and_batch_are_exclusive_and_do_not_reuse_old_report(ui, tmp_path):
+    assert ui.context_entry.instate(["disabled"])
+    ui.interpret_button.invoke()
+    ui.context.set("remembered-context.json")
+    ui.report = tmp_path / "old.html"
+    ui.open_button.configure(state="normal")
+    ui.batch_mode_button.invoke()
+    assert ui.batch_mode.get() and not ui.interpret.get()
+    assert ui.interpret_button.instate(["disabled"])
+    assert ui.context_entry.instate(["disabled"])
+    assert ui.context_button.instate(["disabled"])
+    assert ui.report is None and ui.open_button.instate(["disabled"])
+    ui.batch_mode_button.invoke()
+    assert ui.interpret_button.instate(["!disabled"])
+    assert not ui.interpret.get()
+    assert ui.context_entry.instate(["disabled"])
+    assert ui.run_button.cget("text") == "Run analysis"
+    assert ui.open_button.cget("text") == "Open report"
+    ui.interpret_button.invoke()
+    assert ui.context.get() == "remembered-context.json"
+    assert ui.context_entry.instate(["!disabled"])
+
+
+def test_review_context_error_allows_corrected_retry(ui, tmp_path):
+    source = tmp_path / "source.csv"
+    source.write_text("timestamp_s,cell_1_v,temp_c\n0,3.8,25\n", encoding="utf-8")
+    context = tmp_path / "context.json"
+    context.write_text("[]", encoding="utf-8")
+    ui.interpret_button.invoke()
+    ui.measurement.set(str(source))
+    ui.context.set(str(context))
+    ui.output.set(str(tmp_path))
+    for content, expected in [
+        ("[]", "ERROR"),
+        ('{"measurement_context_schema_version":1}', "NOT_EVALUATED"),
+    ]:
+        context.write_text(content, encoding="utf-8")
+        ui.run_button.invoke()
+        deadline = time.monotonic() + 30
+        while ui.job is not None and time.monotonic() < deadline:
+            ui.root.update()
+            time.sleep(0.02)
+        assert ui.job is None
+        assert ui.status.get().startswith(f"{expected}\n")
+        assert ui.context_entry.instate(["!disabled"])
+        assert (ui.report is None) == (expected == "ERROR")
+    assert len(list(tmp_path.glob("batterylog-*"))) == 1
+
+
+def test_review_cancel_restores_context_controls_without_published_output(
+    ui, tmp_path, monkeypatch
+):
+    import subprocess
+    import sys
+
+    from batterylog import desktop_job
+
+    original = subprocess.Popen
+
+    def waiting(command, **kwargs):
+        return original([sys.executable, "-c", "import time; time.sleep(60)"], **kwargs)
+
+    monkeypatch.setattr(desktop_job.subprocess, "Popen", waiting)
+    ui.interpret_button.invoke()
+    ui.measurement.set(str(Path(__file__).parents[1] / "examples/sample_battery_log.csv"))
+    ui.output.set(str(tmp_path))
+    ui.run_button.invoke()
+    directory = ui.job.directory
+    ui.cancel_button.invoke()
+    deadline = time.monotonic() + 5
+    while ui.job is not None and time.monotonic() < deadline:
+        ui.root.update()
+        time.sleep(0.02)
+    assert ui.job is None and not directory.exists()
+    assert ui.status.get().startswith("CANCELLED\n")
+    assert ui.context_entry.instate(["!disabled"])
+    assert ui.interpret_button.instate(["!disabled"])
+    assert ui.open_button.instate(["disabled"])
+
+
 @pytest.mark.parametrize(
     "config_text,status",
     [

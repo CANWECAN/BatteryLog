@@ -69,6 +69,34 @@ synthetic example produces FAIL with six events. The models can also run without
 legacy limits: a fully observed passing model produces PASS; insufficient model
 observations produce NOT_EVALUATED. The HTML and JSON retain result-v9 evidence.
 
+## Source-bound interpretation review
+
+In single-file mode, enable **Interpretation review (single file)**. Optionally
+select a **Measurement context (optional JSON)** file, select the measurement,
+YAML configuration and output location, then choose **Run review**. **Open review**
+opens the completed `interpretation.html`. **Inspect input** remains a separate
+channel-metadata action; it does not validate the selected context.
+
+The context must use the [measurement-context format](MEASUREMENT_CONTEXT.md).
+Leaving it empty records NOT_SUPPLIED. A selected missing or malformed file is
+an error and is never silently ignored. The context controls are disabled during
+work and outside review mode. Batch mode disables review; switching modes clears
+old report actions. A remembered context path is used only when review is enabled.
+**Try demo…** resets review and the context selection.
+
+The desktop uses the existing [interpretation CLI](INTERPRETATION_REVIEW.md);
+it adds no diagnostic model. The original engineering PASS/FAIL/NOT_EVALUATED
+result is preserved. Physical interpretation is shown separately as
+NOT_EVALUATED even with complete declared context.
+
+Each run publishes a new `results` directory containing `interpretation.html`,
+`interpretation.json`, unchanged `result.json`, `effective-config.json` and,
+when supplied, the exact original `context.json` bytes. The source measurement
+is not copied. Before its final publication, the desktop checks the result,
+declared workflow status and exact source/context/artifact identities. Errors
+or cancellation observed before that boundary remove this run's owned directory;
+previously completed runs remain available.
+
 ## Batch folder
 
 Enable **Batch folder** to switch the first picker from one measurement to an input
@@ -130,8 +158,8 @@ The subprocess's JSON stdout is discarded because the complete JSON is written t
 
 ## Current scope and verification
 
-This development workflow now includes single-file analysis, read-only input inspection and
-sequential batch-folder analysis. It still has no channel-selection editor, unit-conversion UI,
+This development workflow includes single-file analysis and interpretation review, read-only
+input inspection and sequential batch-folder analysis. It still has no channel-selection editor, unit-conversion UI,
 embedded plot viewer, packaging installer or automatic update mechanism. The existing CLI
 remains available for normalization and scripted workflows.
 
