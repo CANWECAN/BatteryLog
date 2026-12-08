@@ -101,6 +101,18 @@ See [operator contract](docs/RESEARCH_OPERATOR_2026_10_17.md),
 [replay](docs/RESEARCH_CAN_OFFLINE_REPLAY_2026_10_17.md) and
 [measurement contract](docs/MEASUREMENT_CONTRACT.md).
 
+## Unreleased additions in this checkout
+
+The desktop single-file launcher can now open the existing source-bound
+interpretation workflow with an optional context JSON. See
+[desktop interpretation review](docs/DESKTOP_LAUNCHER.md#source-bound-interpretation-review).
+
+An experimental [reported SOC step review](docs/SOC_STEP_REVIEW.md) records
+adjacent SOC changes from explicitly declared CSV columns, units and observation
+bounds. It does not estimate true SOC or diagnose a BMS fault.
+
+These additions are not included in the published v0.11.0 artifacts.
+
 ## Quick start
 
 From a checkout:

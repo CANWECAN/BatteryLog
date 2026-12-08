@@ -2,6 +2,11 @@
 
 All notable changes to BatteryLog are documented here.
 
+## Unreleased
+
+- Add source-bound interpretation review to the desktop single-file workflow, with optional declared context, preserved engineering results and separate physical NOT_EVALUATED status. Keep evidence verification off Tk's event thread and cancel without publishing partial reports.
+- Add experimental offline `soc-review` for explicitly mapped SOC/time columns and declared units/step/gap criteria. Record exact-decimal SOC-step evidence with complete JSONL events, bounded HTML preview and source/artifact hashes; no SOC accuracy or physical-fault claim is introduced.
+
 ## 0.11.0 - 2026-11-02
 
 - Publish one Core + Research wheel/sdist with curated release notes and SHA-256 checksums. An explicit `release/v*` branch at the current reviewed main commit can request publication after the complete CI gate, without a manually created tag. Existing tag-triggered releases remain supported.

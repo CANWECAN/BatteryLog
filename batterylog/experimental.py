@@ -14,10 +14,14 @@ def run(argv: Sequence[str]) -> int:
         from batterylog_research.can_replay import main as replay_main
 
         return int(replay_main(args[1:], prog="batterylog experimental replay"))
+    if args and args[0] == "soc-review":
+        from .soc_review import main as soc_main
+
+        return soc_main(args[1:])
     parser = argparse.ArgumentParser(
         prog="batterylog experimental",
         description="Experimental offline observations; no physical diagnostic qualification.",
     )
-    parser.add_argument("workflow", choices=["can", "precharge", "replay"])
+    parser.add_argument("workflow", choices=["can", "precharge", "replay", "soc-review"])
     parser.parse_args(args)
     return 2
