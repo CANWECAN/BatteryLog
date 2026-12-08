@@ -420,3 +420,78 @@ def test_html_escapes_declared_column_text(tmp_path):
     html = (bundle.output_directory / "report.html").read_text(encoding="utf-8")
     assert column not in html
     assert "&lt;soc onload=&#x27;bad&#x27;&gt;" in html
+
+
+def test_decimal_api_bounds_preserve_equality_and_effective_settings(tmp_path):
+    from decimal import Decimal
+
+    threshold = Decimal("0.10000000000000000001")
+    bundle, events = capture(
+        tmp_path,
+        "timestamp_s,soc\n0,0.1\n1,0.20000000000000000001\n2,0.30000000000000000003\n",
+        settings=replace(SETTINGS, max_step_pp=threshold),
+    )
+    assert len(events) == 1 and events[0]["record"] == 4
+    assert events[0]["delta_pp"] == "0.10000000000000000002"
+    assert bundle.to_dict()["settings"]["max_step_pp"] == str(threshold)
+
+
+def test_cli_decimal_bounds_do_not_round_before_comparison(tmp_path):
+    source = tmp_path / "source.csv"
+    source.write_text(
+        "timestamp_s,soc\n0,0.1\n2.00000000000000000001,0.20000000000000000001\n",
+        encoding="utf-8",
+    )
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "batterylog",
+            "experimental",
+            "soc-review",
+            "--csv",
+            str(source),
+            "--soc-column",
+            "soc",
+            "--soc-unit",
+            "percent",
+            "--time-unit",
+            "s",
+            "--max-step-pp",
+            "0.10000000000000000001",
+            "--max-gap-s",
+            "2.00000000000000000001",
+            "--output-dir",
+            str(tmp_path / "out"),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=30,
+    )
+    assert completed.returncode == 0, completed.stderr
+    result = json.loads(completed.stdout)
+    assert result["observations"]["eligible_pairs"] == 1
+    assert result["observations"]["event_count"] == 0
+    assert result["observations"]["coverage"] == "COMPLETE"
+    assert result["settings"]["max_gap_s"] == "2.00000000000000000001"
+
+
+@pytest.mark.parametrize("token", ["NaN", "no-number", "1e" + "9" * 230])
+def test_invalid_cli_decimal_does_not_change_caller_context(token):
+    import argparse
+
+    with localcontext() as context:
+        before = dict(context.flags)
+        with pytest.raises(argparse.ArgumentTypeError):
+            module._argument_decimal(token)
+        assert context.flags == before
+
+
+@pytest.mark.parametrize("value", ["1e-325", "1e309", "1." + "1" * 256])
+def test_decimal_settings_are_bounded_before_fraction_allocation(value):
+    from decimal import Decimal
+
+    with pytest.raises(ValueError, match="supported decimal"):
+        replace(SETTINGS, max_gap_s=Decimal(value))

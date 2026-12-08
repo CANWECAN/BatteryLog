@@ -348,6 +348,11 @@ subprocess.run(
     check=True,
 )
 
+subprocess.run(
+    [sys.executable, str(Path(__file__).with_name("check_soc_package.py")), expected_version],
+    check=True,
+)
+
 print(
     f"Installed BatteryLog {expected_version}: normalization/inspection/batch flow, service, CLI, schema, rules and HTML plots verified"
 )

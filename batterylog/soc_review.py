@@ -4,7 +4,6 @@ import argparse
 import csv
 import io
 import json
-import math
 import re
 import sys
 from collections.abc import Sequence
@@ -28,8 +27,8 @@ _EXACT_CONTEXT = Context(prec=1200, Emin=-10_000, Emax=10_000)
 class SocReviewSettings:
     soc_column: str
     soc_unit: str
-    max_step_pp: float
-    max_gap_s: float
+    max_step_pp: float | Decimal
+    max_gap_s: float | Decimal
     time_unit: str
     time_column: str = "timestamp_s"
 
@@ -46,16 +45,21 @@ class SocReviewSettings:
             raise ValueError("time_unit must be s, ms or us")
         for name in ("max_step_pp", "max_gap_s"):
             value = getattr(self, name)
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
+            if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
                 raise TypeError(f"{name} must be a finite positive number")
-            try:
-                valid = math.isfinite(value) and value > 0
-            except OverflowError:
-                valid = False
-            if not valid:
+            number = Decimal(str(value))
+            if not number.is_finite() or number <= 0:
                 raise ValueError(f"{name} must be a finite positive number")
-        if self.max_step_pp > 100:
-            raise ValueError("max_step_pp must not exceed 100 percentage points")
+            exponent = number.as_tuple().exponent
+            if (
+                not isinstance(exponent, int)
+                or not -324 <= exponent <= 308
+                or number.adjusted() > 308
+                or len(number.as_tuple().digits) > 256
+            ):
+                raise ValueError(f"{name} exceeds supported decimal bounds")
+            if name == "max_step_pp" and number > 100:
+                raise ValueError("max_step_pp must not exceed 100 percentage points")
 
 
 @dataclass(frozen=True)
@@ -76,7 +80,8 @@ def _number(text: str, *, row: int, column: str) -> Fraction:
     if len(token) > 256 or not _NUMBER.fullmatch(token):
         raise ValueError(f"CSV record {row}: {column!r} must contain a finite decimal number")
     try:
-        value = Decimal(token)
+        with localcontext(_EXACT_CONTEXT):
+            value = Decimal(token)
     except InvalidOperation as exc:
         raise ValueError(f"CSV record {row}: invalid number in {column!r}") from exc
     # Bound exponents before creating a Fraction: no unbounded integer powers.
@@ -274,7 +279,11 @@ def review_soc(
                     "sha256": snapshot.evidence.sha256,
                     "size_bytes": snapshot.evidence.size_bytes,
                 },
-                "settings": asdict(settings),
+                "settings": {
+                    **asdict(settings),
+                    "max_step_pp": _exact(Fraction(Decimal(str(settings.max_step_pp)))),
+                    "max_gap_s": _exact(Fraction(Decimal(str(settings.max_gap_s)))),
+                },
                 "comparison": "exact_decimal_absolute_step_strictly_greater",
                 "observations": observations,
                 "events_path": "events.jsonl",
@@ -306,6 +315,16 @@ def review_soc(
     return SocReviewBundle(target, text)
 
 
+def _argument_decimal(text: str) -> Decimal:
+    if len(text) > 256 or not _NUMBER.fullmatch(text):
+        raise argparse.ArgumentTypeError("Use a finite decimal observation bound")
+    try:
+        with localcontext(_EXACT_CONTEXT):
+            return Decimal(text)
+    except InvalidOperation as exc:
+        raise argparse.ArgumentTypeError("Invalid decimal observation bound") from exc
+
+
 def main(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="batterylog experimental soc-review",
@@ -316,8 +335,8 @@ def main(argv: Sequence[str]) -> int:
     parser.add_argument("--soc-unit", required=True, choices=["percent", "fraction"])
     parser.add_argument("--time-column", default="timestamp_s")
     parser.add_argument("--time-unit", required=True, choices=["s", "ms", "us"])
-    parser.add_argument("--max-step-pp", required=True, type=float)
-    parser.add_argument("--max-gap-s", required=True, type=float)
+    parser.add_argument("--max-step-pp", required=True, type=_argument_decimal)
+    parser.add_argument("--max-gap-s", required=True, type=_argument_decimal)
     parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args(list(argv))
     try:

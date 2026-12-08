@@ -52,13 +52,16 @@ No YAML validation configuration is accepted by this independent workflow.
 - Each adjacent pair with `0 < dt <= max_gap_s` is eligible. Emit one
   `REPORTED_SOC_STEP` when `abs(SOC_now - SOC_previous) > max_step_pp`.
   Equality is not an exceedance; no percentage-relative comparison is used.
+  CLI bounds preserve their decimal spelling before comparison. The API also
+  accepts Decimal bounds; floating-point API bounds use their decimal string value.
 - A gap or duplicate timestamp breaks pair coverage. The next record becomes
   the new reference. No pair is bridged or interpolated.
 - A backwards clock, missing/ambiguous columns, malformed CSV, invalid number
   or out-of-range SOC rejects the entire review instead of silently skipping data.
 - Numbers use an explicit ASCII decimal/scientific grammar, at most 256 characters,
   with stored decimal exponent between -300 and 300 and adjusted exponent at most
-  300. Exact rational arithmetic preserves supported source-clock differences
+  300. Settings allow at most 256 significant digits, stored exponent -324 to
+  308 and adjusted exponent at most 308. Exact rational arithmetic preserves source-clock differences
   before comparison. The caller's ambient Decimal context is not changed.
 - Record numbers include the header as record 1. They identify CSV records;
   quoted multiline fields can make physical file line numbers different.
@@ -73,7 +76,8 @@ reported SOC can be legitimate or stale; this workflow cannot distinguish them.
 
 Review schema 1 uses scope `reported_soc_step_observations` and status
 `OBSERVATIONS_RECORDED`. It records the effective settings, exact source hash
-and byte count, record/pair/event counts, gaps and duplicates. Physical
+and byte count, record/pair/event counts, gaps and duplicates. Effective step/gap
+bounds are decimal strings, preserving their full supported precision. Physical
 interpretation remains NOT_EVALUATED, `soc_accuracy_verified` and
 `diagnostic_claim` remain false. No frozen analysis schema is changed.
 
@@ -118,3 +122,10 @@ No current integration, charge efficiency correction, OCV lookup, SOC reset
 classification, firmware configuration change or live bus operation is performed.
 Synthetic arithmetic and software tests do not establish physical diagnostic
 accuracy. A trustworthy labelled field capture remains a separate qualification task.
+
+
+The installed-package gate also runs `scripts/check_soc_package.py` against
+both wheel and sdist from outside checkout. It requires package-local imports,
+API/console parity, full event/hash checks, and installed desktop review outcomes
+for engineering PASS, FAIL and NOT_EVALUATED. Native Tk widget qualification
+remains in the platform test suite.
