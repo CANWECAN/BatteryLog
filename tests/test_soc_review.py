@@ -486,7 +486,7 @@ def test_invalid_cli_decimal_does_not_change_caller_context(token):
         before = dict(context.flags)
         with pytest.raises(argparse.ArgumentTypeError):
             module._argument_decimal(token)
-        assert context.flags == before
+        assert dict(context.flags) == before
 
 
 @pytest.mark.parametrize("value", ["1e-325", "1e309", "1." + "1" * 256])
