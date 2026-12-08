@@ -1,0 +1,282 @@
+{
+  "scope": "unreleased_software_development_review",
+  "generated_at": "2026-12-09T00:59:39.613344+03:00",
+  "work_started_at": "2026-12-09T00:08:16+03:00",
+  "requested_budget_minutes": 150,
+  "software_source_commit": "0237821fbd94944512167b7b77342bfc0c1e7d57",
+  "source_signature_sha256": "b922bbd1f44de09b702ece1b2e229dafcaa2229598af3ce440f620c4d75a63f7",
+  "execution_platform": "native Windows on the authorized PC",
+  "merge_performed": false,
+  "release_published": false,
+  "hosted_ci_claimed": false,
+  "native_tests": {
+    "full": {
+      "environment": "Python 3.13 + MF4/CAN",
+      "python": "3.13.14",
+      "passed": 3757,
+      "skipped": 3,
+      "core_coverage_percent": 97.28
+    },
+    "minimum": {
+      "environment": "Python 3.11 + NumPy 1.26 / pandas 2.2 / PyYAML 6",
+      "python": "3.11.9",
+      "passed": 3606,
+      "skipped": 5,
+      "core_coverage_percent": 96.91
+    }
+  },
+  "quality_status": "passed",
+  "artifact_audit": {
+    "status": "passed",
+    "tested_source_commit": "0237821fbd94944512167b7b77342bfc0c1e7d57",
+    "verified_runtime_resources": 101,
+    "source_wheel_sdist_and_two_installs_byte_identical": true,
+    "final_test_corpus_and_checker_in_sdist": true,
+    "license_notice_and_frozen_schema_diff_empty": true,
+    "artifacts": {
+      "batterylog-0.11.0-py3-none-any.whl": {
+        "sha256": "9b74e9b4ba15ebd88c425e06eb83be0802d5c562afbaf454c472b28e317eac50",
+        "size_bytes": 290169
+      },
+      "batterylog-0.11.0.tar.gz": {
+        "sha256": "a111d8a893dea2fbb7e7c09d0a22ea8000ceb71df1582fa511966cffd278d2ac",
+        "size_bytes": 984563
+      }
+    }
+  },
+  "memory_campaign": {
+    "status": "passed",
+    "platform": "win32",
+    "source_commit": "0237821fbd94944512167b7b77342bfc0c1e7d57",
+    "cases": [
+      {
+        "case": "5000-constant",
+        "source_rows": 5000,
+        "source_bytes": 165016,
+        "event_count": 0,
+        "events_bytes": 0,
+        "peak_rss_bytes": 95158272,
+        "wall_seconds": 0.63518,
+        "api_seconds": 0.10103190000518225,
+        "observations": {
+          "coverage": "COMPLETE",
+          "duplicate_time_pairs": 0,
+          "eligible_pairs": 4999,
+          "event_count": 0,
+          "gap_pairs": 0,
+          "source_records": 5000
+        }
+      },
+      {
+        "case": "500000-constant",
+        "source_rows": 500000,
+        "source_bytes": 16500016,
+        "event_count": 0,
+        "events_bytes": 0,
+        "peak_rss_bytes": 96243712,
+        "wall_seconds": 5.531973,
+        "api_seconds": 5.021018100000219,
+        "observations": {
+          "coverage": "COMPLETE",
+          "duplicate_time_pairs": 0,
+          "eligible_pairs": 499999,
+          "event_count": 0,
+          "gap_pairs": 0,
+          "source_records": 500000
+        }
+      },
+      {
+        "case": "2000000-constant",
+        "source_rows": 2000000,
+        "source_bytes": 66000016,
+        "event_count": 0,
+        "events_bytes": 0,
+        "peak_rss_bytes": 96260096,
+        "wall_seconds": 20.845382,
+        "api_seconds": 20.324152999994112,
+        "observations": {
+          "coverage": "COMPLETE",
+          "duplicate_time_pairs": 0,
+          "eligible_pairs": 1999999,
+          "event_count": 0,
+          "gap_pairs": 0,
+          "source_records": 2000000
+        }
+      },
+      {
+        "case": "100000-dense",
+        "source_rows": 100000,
+        "source_bytes": 3300016,
+        "event_count": 99999,
+        "events_bytes": 30105279,
+        "peak_rss_bytes": 95924224,
+        "wall_seconds": 3.023922,
+        "api_seconds": 2.4934218999987934,
+        "observations": {
+          "coverage": "COMPLETE",
+          "duplicate_time_pairs": 0,
+          "eligible_pairs": 99999,
+          "event_count": 99999,
+          "gap_pairs": 0,
+          "source_records": 100000
+        }
+      }
+    ],
+    "limits": "Native RSS characterizes these synthetic CSVs; it is not physical SOC validation or a platform-independent memory bound."
+  },
+  "cached_can_characterization": {
+    "source_commit": "0237821fbd94944512167b7b77342bfc0c1e7d57",
+    "sources": {
+      "model3.log": {
+        "sha256": "709dd42efa4c43cc97cfc5cd05a488641b22949c9db3697c11c4b0cd588c36b4",
+        "size_bytes": 5323360
+      },
+      "Model3CAN.dbc": {
+        "sha256": "d54df533fc82f3dab11ddd0f5ae4d846f22c0a24b111d8cba2b93e79caf60151",
+        "size_bytes": 322430
+      }
+    },
+    "capture_counts": {
+      "frames": 118053,
+      "nonmatching_lines": 0,
+      "short_selected_frames": 0
+    },
+    "signals": [
+      {
+        "signal": "UI_SOC",
+        "frame_id": "0x33a",
+        "declared_dbc_unit": "%",
+        "scale": "1",
+        "offset": "0",
+        "records": 0,
+        "independent_raw_decode_parity": true,
+        "eligibility": "NO_CAPTURED_SAMPLES"
+      },
+      {
+        "signal": "SOCmin292",
+        "frame_id": "0x292",
+        "declared_dbc_unit": "%",
+        "scale": "0.1",
+        "offset": "0",
+        "records": 3001,
+        "independent_raw_decode_parity": true,
+        "eligibility": "OBSERVATIONS_ONLY",
+        "observations": {
+          "coverage": "COMPLETE",
+          "duplicate_time_pairs": 0,
+          "eligible_pairs": 3000,
+          "event_count": 0,
+          "gap_pairs": 0,
+          "source_records": 3001
+        },
+        "independent_event_parity": true,
+        "first_soc": "19.3",
+        "last_soc": "19.1",
+        "prepared_csv_sha256": "e7a83a6bfca0c4161dd7d3993e7c8a1f4bf93ccedc248c5780845eb552c6e12e"
+      },
+      {
+        "signal": "SOCUI292",
+        "frame_id": "0x292",
+        "declared_dbc_unit": "%",
+        "scale": "0.1",
+        "offset": "0",
+        "records": 3001,
+        "independent_raw_decode_parity": true,
+        "eligibility": "OBSERVATIONS_ONLY",
+        "observations": {
+          "coverage": "COMPLETE",
+          "duplicate_time_pairs": 0,
+          "eligible_pairs": 3000,
+          "event_count": 0,
+          "gap_pairs": 0,
+          "source_records": 3001
+        },
+        "independent_event_parity": true,
+        "first_soc": "17.3",
+        "last_soc": "17.3",
+        "prepared_csv_sha256": "c2381379ec9955bbfe7eede98f5ff523ea7e738a450ebb5cb04bbe52bf51ffbd"
+      },
+      {
+        "signal": "SOCmax292",
+        "frame_id": "0x292",
+        "declared_dbc_unit": "%",
+        "scale": "0.1",
+        "offset": "0",
+        "records": 3001,
+        "independent_raw_decode_parity": true,
+        "eligibility": "OBSERVATIONS_ONLY",
+        "observations": {
+          "coverage": "COMPLETE",
+          "duplicate_time_pairs": 0,
+          "eligible_pairs": 3000,
+          "event_count": 0,
+          "gap_pairs": 0,
+          "source_records": 3001
+        },
+        "independent_event_parity": true,
+        "first_soc": "19.9",
+        "last_soc": "19.8",
+        "prepared_csv_sha256": "aa721bc7c8ef05ac70067183c0d9695e660524f080ab7e8af74f6b862103a6ba"
+      },
+      {
+        "signal": "SOCave292",
+        "frame_id": "0x292",
+        "declared_dbc_unit": "%",
+        "scale": "0.1",
+        "offset": "0",
+        "records": 3001,
+        "independent_raw_decode_parity": true,
+        "eligibility": "OBSERVATIONS_ONLY",
+        "observations": {
+          "coverage": "COMPLETE",
+          "duplicate_time_pairs": 0,
+          "eligible_pairs": 3000,
+          "event_count": 0,
+          "gap_pairs": 0,
+          "source_records": 3001
+        },
+        "independent_event_parity": true,
+        "first_soc": "19.6",
+        "last_soc": "19.5",
+        "prepared_csv_sha256": "f704a92dfa871401fc7b3d328c443610649344304b862ffb33282e3294361c2f"
+      }
+    ],
+    "limits": [
+      "External DBC declarations are not independently calibrated channel identities.",
+      "Candump timestamp tokens are declared seconds for this software characterization.",
+      "No labelled SOC truth, reset log, battery capacity or physical fault ground truth is supplied.",
+      "5 pp / 2 s are illustrative software-observation settings, not battery acceptance criteria."
+    ]
+  },
+  "desktop_verification_campaign": {
+    "schema": "native_desktop_verification_race_soak_v1",
+    "seed": 20261209,
+    "platform": "nt",
+    "started_at": "2026-12-09T00:39:27.930840+03:00",
+    "deadline": "2026-12-09T02:38:16+03:00",
+    "source_commit": "38fcbfc327b9a027291f817241939b335c6db538",
+    "source_files_sha256": {
+      "batterylog/desktop_job.py": "15c2b54587eccdc3c852358110e43f1b4fc14d470db9d6df8b684615083a952b",
+      "batterylog/desktop_ui.py": "e8b3d07203078fa074d38eeb7b3416760f1daffde58d66349838160cdd2e4442",
+      "batterylog/soc_review.py": "a6c959dd9365000309780bc2cd87b7289a1420f7c1e6482ba9a310e9663b1517",
+      "batterylog/experimental.py": "4502d8aacf840828b003515ed13b0ad2876e0cb5a159a65dfa3bc69c8178f37f"
+    },
+    "status": "running",
+    "cases_completed": 2440,
+    "ui_cases": 203,
+    "case_counts": {
+      "complete": 271,
+      "changed_result": 296,
+      "changed_context": 262,
+      "cancel_after_cli": 277,
+      "cancel_verifying": 265,
+      "changed_source": 268,
+      "missing_config": 263,
+      "cancel_running": 259,
+      "verification_error": 279
+    },
+    "max_poll_s": 0.0034710000036284328,
+    "updated_at": "2026-12-09T00:59:38.061041+03:00"
+  },
+  "campaign_memory_note": "The soak's launcher-only RSS field is excluded. Memory results above aggregate the entire measured child process tree."
+}
