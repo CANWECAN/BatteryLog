@@ -1,9 +1,13 @@
 # BatteryLog — 9 Aralık 2026 geliştirme raporu
 
-**Durum:** Kod ve ana doğrulamalar tamamlandı; süreli yarış koşusu devam ediyor. **Merge yapılmadı.**
+**Durum:** Yerel geliştirme tamamlandı; süreli koşu isteğinle durduruldu; hosted CI beklemede. **Merge yapılmadı.**
 
-Çalışma senin Windows PC'nde yürütüldü. Başlangıç 00:08, ayrılan bütçe 150 dakika;
-bu raporun güncelleme zamanı 00:59:39 (Türkiye saati).
+Değişiklikler Windows PC'ndeki ayrı geliştirme dalında; derleme ve doğrulamalar burada yürütüldü.
+Yerel çalışma başlangıcı 00:08, ayrılan bütçe 150 dakika.
+PC kapanınca son doğrulama kaydı 01:59:58'de kaldı; sabah yeniden bağlanıldı.
+Sabah ek doğrulama 11:26'da başladı ve senin isteğinle 11:59'da durduruldu.
+Planlanan 12:04 bitişine ulaşıldığı veya **kesintisiz 150 dakika çalışıldığı iddia edilmez**;
+PC'nin kapalı olduğu süre çalışma süresine eklenmedi. Bu raporun güncelleme zamanı 12:00:26 (Türkiye saati).
 Doğrulanan yazılım kaynağı: [0237821](https://github.com/CANWECAN/BatteryLog/commit/0237821fbd94944512167b7b77342bfc0c1e7d57).
 Dal: `feature/desktop-interpretation-20261209`. Ana dal ve yayımlanmış sürüm bu çalışma kapsamında değiştirilmedi.
 
@@ -38,29 +42,49 @@ Wheel, sdist ve iki temiz kurulumda **101 runtime/kaynak dosyası**
 test edilen kaynakla byte olarak eşleşti. Son testler ve yeni kurulu-paket kontrolü sdist içinde doğrulandı.
 Kurulu API/console SOC eşitliği, olay/hash kanıtı ve kurulu masaüstü yorum işçisinin
 PASS/FAIL/NOT_EVALUATED yolları geçti. LICENSE, NOTICE ve donmuş sonuç şemaları değişmedi.
-Bu rapor hosted CI veya başka bir işletim sistemi için başarı iddia etmez.
+Bulutta çalışmama talebin nedeniyle hosted CI başlatılmadı; plandaki bu kontrol beklemede.
+Linux/macOS ve barındırılan CI için yeni başarı iddia edilmez. Yerel testler bu bekleyen kontrolün yerine geçmiş sayılmaz.
+
+Büyük CSV işlenirken iptalde Windows başlatıcısının alt süreci ayrıca izlendi:
+normal analiz ve yorum modunda CANCELLED, yarım çıktı yok ve yaşayan alt süreç yok sonucu alındı.
 
 ## Süreli iptal ve yayımlama koşusu
 
-Başlangıç: 2026-12-09T00:39:27.930840+03:00. Son kayıt: 2026-12-09T00:59:38.061041+03:00.
-Durum: **running**. Tamamlanan senaryo: **2,440**;
-gerçek Tk arayüzüyle çalıştırılan: **203**.
+Koşu iki bölümdür; PC kapalıyken geçen süre sayılmaz. İlk bölümün ham JSONL'inde
+bir ek başarılı satır bulunsa da toplamda yalnızca kalıcı durum kaydındaki 10.030
+senaryo sayıldı. Sabah koşusunda da son kalıcı checkpoint esas alındı; ek veya yarım
+senaryolar toplamın dışında tutuldu. Kullanıcının durdurma talebi zaman bütçesinin önüne geçti.
+Tamamlanan kayıtlarda beklenen/gerçekleşen sonuç uyuşmazlığı yok; zaman hedefinin tümü tamamlandı sayılmaz.
+
+| Bölüm başlangıcı | Son doğrulama | Durum | Tamamlanan senaryo |
+| --- | --- | --- | ---: |
+| 2026-12-09T00:39:27.930840+03:00 | 2026-12-09T01:59:58.809497+03:00 | interrupted_by_pc_shutdown | 10,030 |
+| 2026-12-09T11:26:37.191426+03:00 | 2026-12-09T11:59:38.339481+03:00 | stopped_by_user | 4,040 |
+
+Başlangıç: 2026-12-09T00:39:27.930840+03:00. Son kayıt: 2026-12-09T11:59:38.339481+03:00.
+Durum: **stopped_by_user**. Tamamlanan senaryo: **14,070**;
+gerçek Tk arayüzüyle çalıştırılan: **1,171**.
+Bu sayılar dokuz tür yazılım senaryosunun tekrarlı çalıştırmalarıdır;
+binlerce farklı test fikri veya bağımsız fiziksel saha kaydı anlamına gelmez.
 Koşu 38fcbfc ile başladı; sonraki test-only komitle runtime dosyaları değişmedi.
 Dört runtime dosyasının hash'leri test edilen kaynakla eşleştirildi ve koşu boyunca izlendi.
-Gözlenen en uzun doğrudan poll çağrısı 3.47 ms.
+Gözlenen en uzun doğrudan poll çağrısı 104.09 ms.
 Bu değer bu koşunun gözlemidir; genel bir gecikme garantisi değildir.
+PC kapanırken yarım kalan koşuda `.pending` klasörü kaldığı da görüldü; `results`
+olarak yayımlanmamış ve tamamlanan senaryolara eklenmemiştir. Kanıtlar korunmuştur.
+Bu, belgelenen güç kesintisi davranışıdır; otomatik kurtarma veya yarım işi sürdürme özelliği eklenmedi.
 
 | Senaryo | Tamamlanan koşu |
 | --- | ---: |
-| cancel_after_cli | 277 |
-| cancel_running | 259 |
-| cancel_verifying | 265 |
-| changed_context | 262 |
-| changed_result | 296 |
-| changed_source | 268 |
-| complete | 271 |
-| missing_config | 263 |
-| verification_error | 279 |
+| cancel_after_cli | 1,655 |
+| cancel_running | 1,533 |
+| cancel_verifying | 1,598 |
+| changed_context | 1,499 |
+| changed_result | 1,592 |
+| changed_source | 1,541 |
+| complete | 1,599 |
+| missing_config | 1,461 |
+| verification_error | 1,592 |
 
 Önceki tamamlanmış raporların korunması, okuyucu bitmeden dosya silinmemesi,
 kaynak/bağlam/sonuç değişikliklerinin reddi ve iptalde rapor düğmesinin açılmaması denetlendi.
@@ -83,8 +107,8 @@ Girdi snapshot'ı ve tam olay listesi için disk alanı gerekir.
 ## Önbellekli gerçek CAN kaydıyla yazılım kontrolü
 
 Toplam 118,053 CAN çerçevesi incelendi.
-0x292'den aynı **3.001 fiziksel çerçeveye** ait dört SOC serisi çıkarıldı;
-12.004 seri satırı bağımsız fiziksel çerçeve sayısı olarak sunulmaz.
+0x292'den aynı **3.001 kaydedilmiş CAN çerçevesine** ait dört SOC serisi çıkarıldı;
+12.004 seri satırı, dört bağımsız fiziksel ölçüm kampanyası olarak sunulmaz.
 Manuel bit çözümü ile DBC çözümü, ardından bağımsız olay aritmetiği eşleşti.
 
 | Sinyal | Seri satırı | Seçilen eşikte olay | Uygunluk |
@@ -104,6 +128,11 @@ Ham log ve DBC değiştirilmedi; hash'leri [kanıt özetindedir](DEVELOPMENT_202
 
 - Ana arayüz: `%USERPROFILE%\Berk-Automotive-Lab\builds\BatteryLog-Review-20261209.cmd`
 - SOC örneği: `%USERPROFILE%\Berk-Automotive-Lab\builds\BatteryLog-SOC-Demo-20261209.cmd`
+- Üç sonuç örneği: `%USERPROFILE%\Berk-Automotive-Lab\builds\BatteryLog-Three-Results-20261209.cmd`
+
+Üç sonuç örneği, aynı 0,2 V hücre farkını 0,5 V sınırıyla PASS, 0,05 V sınırıyla FAIL
+ve etkin kural olmadan NOT_EVALUATED olarak gösterir. Üçünde de fiziksel yorum NOT_EVALUATED kalır.
+Raporlar kurulu paketle üretilmiş ve hash ilişkileri doğrulanmıştır.
 
 Ana arayüzde Try demo… sonrasında Interpretation review kutusunu açıp Run review seçilebilir.
 SOC örneğinde +40 ve -30 yüzde-puan olayı ile beklenen INCOMPLETE boşluk sonucu görünür.

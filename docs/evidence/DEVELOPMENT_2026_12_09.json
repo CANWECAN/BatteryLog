@@ -1,8 +1,11 @@
 {
   "scope": "unreleased_software_development_review",
-  "generated_at": "2026-12-09T00:59:39.613344+03:00",
+  "generated_at": "2026-12-09T12:00:26.274313+03:00",
   "work_started_at": "2026-12-09T00:08:16+03:00",
   "requested_budget_minutes": 150,
+  "work_interrupted_by_pc_shutdown": true,
+  "uninterrupted_150_minutes_claimed": false,
+  "timing_note": "Original confirmed interval retained; only remaining budget resumed after PC restart. Offline time excluded.",
   "software_source_commit": "0237821fbd94944512167b7b77342bfc0c1e7d57",
   "source_signature_sha256": "b922bbd1f44de09b702ece1b2e229dafcaa2229598af3ce440f620c4d75a63f7",
   "execution_platform": "native Windows on the authorized PC",
@@ -26,6 +29,89 @@
     }
   },
   "quality_status": "passed",
+  "installed_three_state_demo": {
+    "status": "passed",
+    "scope": "synthetic_installed_desktop_demonstration",
+    "source_commit": "0237821fbd94944512167b7b77342bfc0c1e7d57",
+    "installed_package": "C:\\Users\\berko\\Berk-Automotive-Lab\\products\\batterylog-desktop-20261209-evidence\\BatteryLog-0.11.0-review-4v0np1sq\\venv\\Lib\\site-packages\\batterylog\\__init__.py",
+    "source_sha256": "39feae12cfb60b13cb71b3b5ac9e96207f759bc9f6320dfb67924dac68cdf21d",
+    "cases": [
+      {
+        "engineering_status": "PASS",
+        "physical_interpretation_status": "NOT_EVALUATED",
+        "report": "PASS/batterylog-fyruq2xz/results/interpretation.html",
+        "max_delta_v": "0.5"
+      },
+      {
+        "engineering_status": "FAIL",
+        "physical_interpretation_status": "NOT_EVALUATED",
+        "report": "FAIL/batterylog-ekwpccw_/results/interpretation.html",
+        "max_delta_v": "0.05"
+      },
+      {
+        "engineering_status": "NOT_EVALUATED",
+        "physical_interpretation_status": "NOT_EVALUATED",
+        "report": "NOT_EVALUATED/batterylog-mahu44y7/results/interpretation.html",
+        "max_delta_v": null
+      }
+    ]
+  },
+  "native_cancel_process_tree_audit": {
+    "scope": "owned_native_desktop_cancellation_process_tree",
+    "cases": [
+      {
+        "interpretation": false,
+        "descendants_observed": 1,
+        "outcome": "CANCELLED",
+        "owned_output_exists": false,
+        "surviving_descendants": []
+      },
+      {
+        "interpretation": true,
+        "descendants_observed": 1,
+        "outcome": "CANCELLED",
+        "owned_output_exists": false,
+        "surviving_descendants": []
+      }
+    ],
+    "status": "passed"
+  },
+  "after_restart_artifact_audit": {
+    "status": "passed",
+    "checked_at": "2026-12-09T11:33:28.421348+03:00",
+    "tested_source_commit": "0237821fbd94944512167b7b77342bfc0c1e7d57",
+    "artifact_hashes_unchanged": true,
+    "installed_resource_hashes_unchanged": true,
+    "resources_per_installed_environment": 101
+  },
+  "final_campaign_raw_log_audit": {
+    "status": "passed",
+    "checked_at": "2026-12-09T12:00:25.029433+03:00",
+    "segments": [
+      {
+        "started_at": "2026-12-09T00:39:27.930840+03:00",
+        "raw_rows": 10031,
+        "partial_final_line_excluded": false,
+        "counted_rows": 10030,
+        "ui_cases": 835,
+        "log_sha256": "90783397823ffe8ae652edc47abe5bb38fc90089c2f51fca4dee7548fa311625"
+      },
+      {
+        "started_at": "2026-12-09T11:26:37.191426+03:00",
+        "raw_rows": 4049,
+        "partial_final_line_excluded": false,
+        "counted_rows": 4040,
+        "ui_cases": 336,
+        "log_sha256": "e63895a1d1a01b0b50364f0dd37dca4e701372143e5769b899e40e39f7a66bba"
+      }
+    ],
+    "cases_completed": 14070,
+    "ui_cases": 1171,
+    "extra_original_rows_excluded": 1,
+    "no_expected_actual_mismatch": true,
+    "runtime_source_hashes_match": true,
+    "interruption_recorded": true
+  },
   "artifact_audit": {
     "status": "passed",
     "tested_source_commit": "0237821fbd94944512167b7b77342bfc0c1e7d57",
@@ -253,7 +339,7 @@
     "seed": 20261209,
     "platform": "nt",
     "started_at": "2026-12-09T00:39:27.930840+03:00",
-    "deadline": "2026-12-09T02:38:16+03:00",
+    "deadline": "2026-12-09T12:04:49.536736+03:00",
     "source_commit": "38fcbfc327b9a027291f817241939b335c6db538",
     "source_files_sha256": {
       "batterylog/desktop_job.py": "15c2b54587eccdc3c852358110e43f1b4fc14d470db9d6df8b684615083a952b",
@@ -261,22 +347,73 @@
       "batterylog/soc_review.py": "a6c959dd9365000309780bc2cd87b7289a1420f7c1e6482ba9a310e9663b1517",
       "batterylog/experimental.py": "4502d8aacf840828b003515ed13b0ad2876e0cb5a159a65dfa3bc69c8178f37f"
     },
-    "status": "running",
-    "cases_completed": 2440,
-    "ui_cases": 203,
+    "status": "stopped_by_user",
+    "cases_completed": 14070,
+    "ui_cases": 1171,
     "case_counts": {
-      "complete": 271,
-      "changed_result": 296,
-      "changed_context": 262,
-      "cancel_after_cli": 277,
-      "cancel_verifying": 265,
-      "changed_source": 268,
-      "missing_config": 263,
-      "cancel_running": 259,
-      "verification_error": 279
+      "complete": 1599,
+      "changed_result": 1592,
+      "changed_context": 1499,
+      "cancel_after_cli": 1655,
+      "cancel_verifying": 1598,
+      "changed_source": 1541,
+      "missing_config": 1461,
+      "cancel_running": 1533,
+      "verification_error": 1592
     },
-    "max_poll_s": 0.0034710000036284328,
-    "updated_at": "2026-12-09T00:59:38.061041+03:00"
+    "max_poll_s": 0.10409179999260232,
+    "updated_at": "2026-12-09T11:59:33.918562+03:00",
+    "finished_at": "2026-12-09T11:59:38.339481+03:00",
+    "source_unchanged": true,
+    "interrupted": true,
+    "uninterrupted_150_minutes_claimed": false,
+    "planned_deadline_reached": false,
+    "stop_reason": "User authorized ending the remaining timed campaign and requested report.",
+    "segments": [
+      {
+        "started_at": "2026-12-09T00:39:27.930840+03:00",
+        "last_confirmed_at": "2026-12-09T01:59:58.809497+03:00",
+        "status": "interrupted_by_pc_shutdown",
+        "cases_completed": 10030,
+        "ui_cases": 835
+      },
+      {
+        "schema": "native_desktop_verification_race_soak_v1",
+        "seed": 20261210,
+        "platform": "nt",
+        "started_at": "2026-12-09T11:26:37.191426+03:00",
+        "deadline": "2026-12-09T12:04:49.536736+03:00",
+        "source_commit": "9ce32c44108c740fd7d5f9021a763e3092210b93",
+        "source_files_sha256": {
+          "batterylog/desktop_job.py": "15c2b54587eccdc3c852358110e43f1b4fc14d470db9d6df8b684615083a952b",
+          "batterylog/desktop_ui.py": "e8b3d07203078fa074d38eeb7b3416760f1daffde58d66349838160cdd2e4442",
+          "batterylog/soc_review.py": "a6c959dd9365000309780bc2cd87b7289a1420f7c1e6482ba9a310e9663b1517",
+          "batterylog/experimental.py": "4502d8aacf840828b003515ed13b0ad2876e0cb5a159a65dfa3bc69c8178f37f"
+        },
+        "status": "stopped_by_user",
+        "cases_completed": 4040,
+        "ui_cases": 336,
+        "case_counts": {
+          "complete": 486,
+          "missing_config": 388,
+          "cancel_verifying": 478,
+          "changed_source": 442,
+          "verification_error": 463,
+          "cancel_running": 439,
+          "changed_result": 455,
+          "cancel_after_cli": 483,
+          "changed_context": 406
+        },
+        "max_poll_s": 0.05893109999988155,
+        "updated_at": "2026-12-09T11:59:33.918562+03:00",
+        "finished_at": "2026-12-09T11:59:38.339481+03:00",
+        "stop_reason": "User authorized ending the remaining timed campaign and requested report.",
+        "source_unchanged": true,
+        "duration_s": 1976.727136,
+        "planned_deadline_reached": false
+      }
+    ],
+    "count_policy": "Only checkpointed completed cases counted; interrupted or extra uncheckpointed rows excluded."
   },
   "campaign_memory_note": "The soak's launcher-only RSS field is excluded. Memory results above aggregate the entire measured child process tree."
 }
